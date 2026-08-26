@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from .. import config, language, multiplier, topics, traction, util
 
-VERSION = 3
+VERSION = 4
 
 
 def build(ctx) -> dict:
@@ -11,6 +11,7 @@ def build(ctx) -> dict:
     rows = []
     for video in ctx.videos:
         baselines = ctx.baselines[video["channel_id"]]
+        classification = ctx.classified.get(video["video_id"])
         lang, lang_tier = language.detect(video.get("title"),
                                           video.get("default_audio_language"), threshold,
                                           video.get("description"))
@@ -28,6 +29,14 @@ def build(ctx) -> dict:
             # A video the comment ledger has not reached yet is missing, never a zero.
             "comment_stats": ctx.comment_stats.get(video["video_id"]),
             "topic_assignments": topics.match_video(video, ctx.topic_index),
+            # Model judgment is a distinct Inference claim, never a replacement for the keyword
+            # evidence above. A null topic_id is meaningful: the model reviewed this video and
+            # found that no authored leaf fits it.
+            "topic_classification": None if classification is None else {
+                "topic_id": classification.get("topic_id"),
+                "reason": classification["reason"],
+                "trust": "inference",
+            },
             # The creator's own keywords, as YouTube returned them. Not a topic assignment and
             # not derived from one: a topic is this project's taxonomy matched against a title,
             # a tag is what the uploader typed. The feed facets on these because they are the

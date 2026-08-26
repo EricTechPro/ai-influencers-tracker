@@ -8,6 +8,7 @@ def _ctx(rows):
         videos=rows,
         baselines={"UC1": {}},
         comment_stats={},
+        classified={},
         topic_index=[],
         thresholds={"traction": {}, "language": {"zh_title_min_share": 0.10}},
         today=None,

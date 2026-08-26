@@ -9,8 +9,9 @@ import { slimChannel, type SlimChannel } from "./growth"
 // does lib/muted-store.ts, which is the one place in web/ that reads and writes
 // config/ — a mute is a decision, not derived data, so it has to survive the
 // build_data run that rewrites _db/.)
-import { existsSync, readdirSync, readFileSync } from "node:fs"
+import { existsSync, readdirSync } from "node:fs"
 import path from "node:path"
+import { createBundleLoader } from "./bundle-loader"
 import type {
   ChannelCommentsFile,
   ChannelTopBundle,
@@ -28,16 +29,7 @@ import type {
 
 const DB_DIR = process.env.AIT_DB_DIR ?? path.resolve(process.cwd(), "..", "_db")
 
-const cache = new Map<string, unknown>()
-
-function load<T>(name: string): T {
-  let hit = cache.get(name)
-  if (hit === undefined) {
-    hit = JSON.parse(readFileSync(path.join(DB_DIR, name), "utf8"))
-    cache.set(name, hit)
-  }
-  return hit as T
-}
+const load = createBundleLoader(DB_DIR)
 
 export function loadMeta(): Meta {
   return load("meta.json")
@@ -99,20 +91,48 @@ export function ownSweepFrom(): string | null {
 // from walking out of _db/comments/.
 const COMMENT_ID_SHAPE = /^[A-Za-z0-9_-]+$/
 
-let videoIndex: Map<string, VideoRow> | null = null
+export function createVideoLookups(loadVideos: () => VideosBundle) {
+  let source: VideosBundle | null = null
+  let byIdIndex = new Map<string, VideoRow>()
+  let byChannelIndex = new Map<string, VideoRow[]>()
+
+  function refresh() {
+    const bundle = loadVideos()
+    if (bundle === source) return
+
+    source = bundle
+    byIdIndex = new Map(bundle.videos.map((v) => [v.video_id, v]))
+    byChannelIndex = new Map()
+    for (const video of bundle.videos) {
+      const rows = byChannelIndex.get(video.channel_id) ?? []
+      rows.push(video)
+      byChannelIndex.set(video.channel_id, rows)
+    }
+    for (const rows of byChannelIndex.values()) {
+      rows.sort((a, b) => a.published_at.localeCompare(b.published_at))
+    }
+  }
+
+  return {
+    byId(ids: string[]): VideoRow[] {
+      refresh()
+      return ids.flatMap((id) => {
+        const row = byIdIndex.get(id)
+        return row ? [row] : []
+      })
+    },
+    byChannel(channelId: string): VideoRow[] {
+      refresh()
+      return byChannelIndex.get(channelId) ?? []
+    },
+  }
+}
+
+const videoLookups = createVideoLookups(() => load<VideosBundle>("videos.json"))
 
 /** Server-side slice of videos.json. Unknown ids are dropped, never invented. */
 export function videosById(ids: string[]): VideoRow[] {
-  if (!videoIndex) {
-    const bundle = load<VideosBundle>("videos.json")
-    videoIndex = new Map(bundle.videos.map((v) => [v.video_id, v]))
-  }
-  const out: VideoRow[] = []
-  for (const id of ids) {
-    const v = videoIndex.get(id)
-    if (v) out.push(v)
-  }
-  return out
+  return videoLookups.byId(ids)
 }
 
 /** True when the downloaded avatar exists on disk; the page then renders the
@@ -172,23 +192,9 @@ export function channelCoverage(channelId: string): ChannelCoverage {
   }
 }
 
-let videosByChannel: Map<string, VideoRow[]> | null = null
-
 /** Server-side slice: all registered videos for one channel, newest last. */
 export function channelVideos(channelId: string): VideoRow[] {
-  if (!videosByChannel) {
-    const bundle = load<VideosBundle>("videos.json")
-    videosByChannel = new Map()
-    for (const v of bundle.videos) {
-      const list = videosByChannel.get(v.channel_id) ?? []
-      list.push(v)
-      videosByChannel.set(v.channel_id, list)
-    }
-    for (const list of videosByChannel.values()) {
-      list.sort((a, b) => a.published_at.localeCompare(b.published_at))
-    }
-  }
-  return videosByChannel.get(channelId) ?? []
+  return videoLookups.byChannel(channelId)
 }
 
 /** Per-channel comment slice (T13). null is a state: the comment ledger has

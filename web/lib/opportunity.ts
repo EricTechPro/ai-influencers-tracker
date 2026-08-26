@@ -17,6 +17,11 @@ export interface OppRowModel {
   label: string
   newest_video_at: string | null
   creators: CreatorRef[]
+  classifications: {
+    video_id: string
+    title: string
+    reason: string
+  }[]
 }
 
 /**
@@ -106,8 +111,9 @@ export function oppRowModels(
     const topic = topicById.get(row.topic_id)
     const leaf = topic && topic.is_leaf ? (topic as LeafTopicPage) : null
     const counts = new Map<string, number>()
+    const topicVideos = leaf ? videosFor(leaf.video_ids) : []
     if (leaf) {
-      for (const v of videosFor(leaf.video_ids)) {
+      for (const v of topicVideos) {
         counts.set(v.channel_id, (counts.get(v.channel_id) ?? 0) + 1)
       }
     }
@@ -124,6 +130,14 @@ export function oppRowModels(
       label: topic?.label ?? row.topic_id,
       newest_video_at: leaf?.newest_video_at ?? null,
       creators,
+      classifications: topicVideos
+        .filter((v) => v.topic_classification?.topic_id === row.topic_id)
+        .slice(0, 3)
+        .map((v) => ({
+          video_id: v.video_id,
+          title: v.title,
+          reason: v.topic_classification!.reason,
+        })),
     }
   })
 }

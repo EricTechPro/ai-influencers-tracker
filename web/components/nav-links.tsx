@@ -6,6 +6,7 @@ import { parseWindow, withWindow } from "@/lib/window"
 
 const LINKS = [
   { href: "/", label: "leaderboard" },
+  { href: "/opportunities", label: "opportunities" },
   { href: "/topics", label: "topics" },
   { href: "/channels", label: "channels" },
   { href: "/compare", label: "compare" },

@@ -27,7 +27,10 @@ function row(overrides: Partial<OpportunityRow>): OpportunityRow {
 }
 
 function model(overrides: Partial<OpportunityRow>): OppRowModel {
-  return { row: row(overrides), label: "Test Topic", newest_video_at: null, creators: [] }
+  return {
+    row: row(overrides), label: "Test Topic", newest_video_at: null, creators: [],
+    classifications: [],
+  }
 }
 
 describe("OpportunityTable: covered chip gates on covered, not suppressed", () => {

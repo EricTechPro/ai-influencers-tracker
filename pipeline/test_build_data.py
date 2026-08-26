@@ -135,6 +135,31 @@ def test_a_video_the_ledger_has_not_reached_yet_is_missing_not_zero(ait_root):
     assert row["comment_stats"] is None
 
 
+def test_a_model_topic_classification_reaches_the_video_bundle_as_inference(ait_root):
+    seed_snapshots(days=1)
+    seed_video("UCcole", "vid_classified")
+    util.write_json(config.synth_dir() / "classifications" / "2026-07-27.json", {
+        "version": 1,
+        "date": "2026-07-27",
+        "trust": "inference",
+        "assignments": [{
+            "video_id": "vid_classified",
+            "topic_id": "claude-code-subagents",
+            "reason": "Explains Claude Code agent teams",
+        }],
+    })
+
+    build_data.build(today=TODAY)
+
+    videos = util.read_json(config.db_dir() / "videos.json")
+    row = next(v for v in videos["videos"] if v["video_id"] == "vid_classified")
+    assert row["topic_classification"] == {
+        "topic_id": "claude-code-subagents",
+        "reason": "Explains Claude Code agent teams",
+        "trust": "inference",
+    }
+
+
 def test_comment_stats_do_not_break_the_rebuild_byte_identity(ait_root):
     seed_snapshots(days=1)
     seed_video("UCcole", "vid_done")

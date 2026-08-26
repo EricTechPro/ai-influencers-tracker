@@ -220,6 +220,13 @@ export interface VideoRow {
   view_count: number | null
   duration_s: number | null
   topic_assignments: unknown[]
+  /** Model-selected primary topic. null means the model has not reviewed this video; an object
+   *  whose topic_id is null means it reviewed the video and no authored leaf fit. */
+  topic_classification: {
+    topic_id: string | null
+    reason: string
+    trust: "inference"
+  } | null
   /** the uploader's own YouTube keywords. null when the ingest never captured them for this
    *  video, which is not the same as an uploader who tagged nothing. */
   tags: string[] | null

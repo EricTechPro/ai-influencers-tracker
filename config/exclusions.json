@@ -15,5 +15,5 @@
   "channels": [
     "UCLKPca3kwwd-B59HNr-_lvA"
   ],
-  "_channels_comment": "channel_ids muted from display while still being swept. AI Engineer (UCLKPca3kwwd-B59HNr-_lvA) posts a conference back-catalogue in bursts and held 6 of one week's 28 outliers, so it floods every surface it touches. This is the softer form of channels.json's tracked:false, which stops collection entirely."
+  "_channels_comment": "Historical channel_ids blocked from every display surface. AI Engineer (UCLKPca3kwwd-B59HNr-_lvA) was removed from channels.json on 2026-08-24 because it is a conference archive rather than a creator; this guard keeps its preserved _raw history from resurfacing if bundle routing changes."
 }

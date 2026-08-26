@@ -275,14 +275,15 @@ function Row({
       </tr>
       {expanded && (
         <tr className="sub">
-          <Derivation row={r} />
+          <Derivation model={model} />
         </tr>
       )}
     </>
   )
 }
 
-function Derivation({ row }: { row: OpportunityRow }) {
+function Derivation({ model }: { model: OppRowModel }) {
+  const row = model.row
   const fired = [...row.demand.fired, ...row.supply.fired]
   return (
     <td colSpan={7}>
@@ -333,6 +334,15 @@ function Derivation({ row }: { row: OpportunityRow }) {
         </tbody>
       </table>
       {fired.length > 0 && <p className="note num">fired: {fired.join(" · ")}</p>}
+      {model.classifications.map((item) => (
+        <p className="note" key={item.video_id}>
+          <Chip>inference</Chip>{" "}
+          <a href={`https://www.youtube.com/watch?v=${item.video_id}`} target="_blank" rel="noreferrer">
+            {item.title}
+          </a>{" "}
+          · {item.reason}
+        </p>
+      ))}
       {row.evidence.map((e) => (
         <p className="note num" key={e.github_id}>
           repo:{" "}

@@ -104,7 +104,9 @@ describe("verdictSentence: the band restated in its own numbers", () => {
 describe("topicSortValue", () => {
   it("matches the displayed topic_id, not the label, when they differ", () => {
     const row = oppRow({ topic_id: "Zzz-Topic" })
-    const model: OppRowModel = { row, label: "Aaa Display Label", newest_video_at: null, creators: [] }
+    const model: OppRowModel = {
+      row, label: "Aaa Display Label", newest_video_at: null, creators: [], classifications: [],
+    }
     expect(topicSortValue(model)).toBe(row.topic_id.toLowerCase())
     expect(topicSortValue(model)).not.toBe(model.label.toLowerCase())
   })
